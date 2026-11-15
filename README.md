@@ -1,75 +1,69 @@
-# Servo_LoRa
+<h1 align="center">Servo_LoRa</h1>
 
-This repository contains the code and documentation for controlling a servo motor using LoRa (Long Range) communication technology. It demonstrates how to transmit and receive commands via LoRa to adjust the position of a servo motor.
+<p align="center">
+  <b>Setting a servo angle over a 2.4 GHz LoRa link between two STM32F446RE boards</b>
+</p>
 
-## Features
+<p align="center">
+  <img alt="C" src="https://img.shields.io/badge/C-STM32%20HAL-A8B9CC?logo=c&logoColor=white">
+  <img alt="STM32F446RE" src="https://img.shields.io/badge/MCU-2%C3%97%20STM32F446RE-03234B?logo=stmicroelectronics&logoColor=white">
+  <img alt="SX1280" src="https://img.shields.io/badge/Radio-SX1280%20LoRa-1F6FEB">
+  <img alt="STM32CubeIDE" src="https://img.shields.io/badge/IDE-STM32CubeIDE-03234B">
+</p>
 
-- **LoRa Communication:** Utilizes LoRa modules for long-range wireless communication.
-- **Servo Control:** Adjusts the servo motor's position based on received commands.
-- **Efficient Power Usage:** Optimized for low power consumption during operation.
+## Overview
 
-## Components
+This project joins the LoRa link of
+[`LoRa_sx1280_Transmitter`](https://github.com/alexpopova366/LoRa_sx1280_Transmitter) /
+[`LoRa_sx1280_Receiver`](https://github.com/alexpopova366/LoRa_sx1280_Receiver) with the servo control of
+[`servo_90_degree`](https://github.com/alexpopova366/servo_90_degree). The transmitter sends a 1-byte angle,
+and the receiver turns the servo to it.
 
-### Hardware
-- **2 LoRa Modules** (SX1280) - 3.3 Volt
-- **2 Microcontrollers** (STM32446re)
-- **Servo Motor** - 5 Volt
-- **Power Supply**
-- **Connecting Wires**
-
-### Software
-- STM32CubeIDE
-
-## Setup
-
-1. **Hardware Connections:**
-   - Connect the LoRa module to the microcontroller's SPI pins.
-   - Connect the servo motor to a PWM-capable pin on the microcontroller.
-   - Ensure the power supply meets the requirements of both the microcontroller and the servo motor.
-
-2. **Software Configuration:**
-   - Clone this repository:
-     ```bash
-     git clone https://github.com/AleksPopova-rwth/Servo_LoRa.git
-     ```
-   - Open the project in your preferred IDE.
-   - Install the necessary libraries for LoRa and servo control.
-
-3. **Upload Code:**
-   - Modify the configuration in `config.h` (if applicable) for your specific hardware setup.
-   - Compile and upload the code to your microcontroller.
-
-## Usage
-
-1. Power on the system.
-2. Send commands via the LoRa transmitter to control the servo motor.
-3. Observe the servo motor adjust its position in response to received commands.
-
-## Examples
-
-### Sending a Command
-To send a command to set the servo position to 90 degrees, transmit the following data via LoRa:
-```
-uint8_t data_180[PACKET_SIZE] = {90};  // Beispiel-Daten
+```mermaid
+flowchart LR
+    tx["Servo_LoRa_Transmit<br/>STM32F446RE + SX1280"] -- "LoRa, 1 byte: angle" --> rx["Servo_LoRa<br/>STM32F446RE + SX1280"]
+    rx -- "PWM, TIM2" --> servo((Servo))
+    ldr["Light sensor<br/>ADC1"] -. "LightSensor mode" .-> rx
 ```
 
-### Receiving and Adjusting
-The receiver will decode the command and adjust the servo accordingly.
+## Two modes of the receiver
+
+Chosen by a define at the top of `Servo_LoRa/Core/Src/main.c`:
+
+| Define | Behaviour |
+|---|---|
+| `LoRa` | Receives the angle and sets the servo (`Degree5_SetServoAngle`) |
+| `LightSensor` (default) | Ignores the radio and follows the light measured on ADC1 (`Degree5_ReadADCAndControlServo`) |
+
+## Hardware
+
+| Part | Quantity |
+|---|---|
+| STM32F446RE (Nucleo) | 2 |
+| SX1280 LoRa module, 3.3 V, on SPI1 | 2 |
+| Servo, 5 V, on a PWM pin (TIM2) | 1 |
+| Light sensor on ADC1 (receiver side) | 1 |
+
+Radio settings as in the other LoRa projects: about 2.400 GHz, SF7, 400 kHz, coding rate 4/5, implicit
+header with a 1-byte payload, CRC on.
+
+## Running it
+
+1. Open `Servo_LoRa` (receiver) and `Servo_LoRa_Transmit` (transmitter) in STM32CubeIDE.
+2. Wire the SX1280 modules to SPI1 and the servo to the TIM2 PWM pin; power the servo from 5 V.
+3. Flash both boards and power the receiver first.
+
+To send 90°, the transmitter puts `{90}` into its packet buffer:
+
+```c
+uint8_t data[PACKET_SIZE] = {90};
+```
 
 ## Troubleshooting
 
-- **No Response from Servo:**
-  - Check the power supply connections.
-  - Verify the servo motor's PWM signal.
+- **Servo does not move:** check the 5 V supply and the PWM signal.
+- **No packets:** check the SPI wiring, the BUSY and RESET lines, and the distance between the modules.
 
-- **LoRa Communication Issues:**
-  - Ensure the LoRa modules are within range.
-  - Check SPI connections and configurations.
+## Author
 
-
-## Contact
-For any questions, feel free to reach out via email: alexpopova366@gmail.com.
-
----
-
-Happy building! 🎉
+**Aleksandra Popova**, RWTH Aachen University.
